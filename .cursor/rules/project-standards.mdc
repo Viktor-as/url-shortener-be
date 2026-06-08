@@ -1,0 +1,64 @@
+---
+description: Project structure, conventions, and proactive quality review for url-shortener-be
+alwaysApply: true
+---
+
+# Project Standards
+
+Follow existing patterns unless there is a clear, stated reason to deviate. When implementing or reviewing code, briefly call out relevant gaps in project structure, security, performance, error handling, validation, testing, and operability. Keep suggestions scoped to the change at hand — no unsolicited large refactors.
+
+## Project Architecture
+
+Layer layout, folder responsibilities, and the current file inventory live in [`.cursor/rules/project-architecture.mdc`](.cursor/rules/project-architecture.mdc). Consult that rule when adding routes, controllers, services, schemas, or new folders. When you create or discover files not yet listed there, update that rule.
+
+## REST API
+
+- **Resources & URLs:** noun-based paths; API routes under `/api` only on the backend. Public redirects are handled by the **Next.js frontend** at `/:code` (e.g. `https://myfesite.com/:code`).
+- **HTTP methods:** `POST` for create (`/api/shorten`); no method misuse (e.g. don't use GET to create).
+- **Status codes:** 201 for successful creation, 400 validation, 404 not found, 409 conflict, 500 unexpected.
+- **Request/response:** JSON bodies for API endpoints; consistent `{ error: ... }` shape for failures; validate inputs with Zod before controllers.
+- **Stateless:** no server-side session for core shorten flows.
+- **Idempotency:** same long URL should ideally return the same short code (dedup).
+- **`BASE_URL`:** set to the public frontend domain (e.g. `https://myfesite.com`) when building `shortUrl` in the shorten response — not the raw API host.
+
+## Validation
+
+- Use **Zod** for all external input: body, params, query, and env at startup.
+- Extend `validate.ts` or add sibling middleware for `req.params` / `req.query` when adding new param/query routes.
+- Return **400** with structured errors via `flattenError`.
+- Validate env with Zod in `env.ts` at boot — fail fast on misconfiguration.
+
+## Error Handling
+
+- Use typed operational errors (e.g. `AppError` with `statusCode`) instead of raw `Error` + blanket 500.
+- Map: validation → 400, not found → 404, conflict → 409, unexpected → 500.
+- In production, never leak stack traces or internal messages in JSON responses.
+- Add a 404 handler for unknown routes.
+- Controllers: `try/catch` → `next(error)`. Services: throw operational errors.
+
+## Security (flag when relevant)
+
+- **Open redirects:** validate/block dangerous `originalUrl` targets.
+- **CORS:** restrict origins in production (currently open `cors()`).
+- **Headers:** consider `helmet` for production.
+- **Rate limiting:** tune per route; stricter limits on mutation endpoints.
+- **Input bounds:** max URL length; `shortCode` charset/length aligned with Prisma `VarChar(10)`.
+- **Secrets:** never commit `.env`; document required vars in `.env.example`.
+
+## Performance & Reliability (flag when relevant)
+
+- **Dedup:** reuse existing short code for the same long URL.
+- **Collisions:** retry `generateCode` on unique constraint violation.
+- **Hot path:** consider caching frequent lookups; increment `clickCount` on resolve (via future lookup API).
+- **DB:** indexed lookups on `shortCode`; avoid N+1 queries.
+- **Ops:** add `/health`; graceful shutdown with Prisma disconnect on SIGTERM.
+
+## Testing & Completeness
+
+- Suggest tests when adding non-trivial service logic (no test runner configured yet).
+- Run `prisma migrate dev` when schema changes; keep migrations in repo.
+- Remove stale `dist/` artifacts when source files are deleted.
+
+## Proactive Review Example
+
+When implementing `shortenUrl`, note: validate `originalUrl`, guard against open redirects, set `shortUrl` from `BASE_URL` (frontend domain), dedup by long URL, and avoid exposing raw DB errors in production.

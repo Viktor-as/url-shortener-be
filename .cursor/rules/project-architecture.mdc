@@ -1,0 +1,57 @@
+---
+description: Layered architecture, folder layout, and file inventory for url-shortener-be
+globs: src/**/*.ts
+alwaysApply: false
+---
+
+# Project Architecture
+
+```
+routes → validate(schema) → controllers → services → Prisma
+app.ts wires middleware, routes, and errorHandler (last)
+```
+
+## Request Flow
+
+```mermaid
+flowchart LR
+  appTs["app.ts"] --> routes["routes/"]
+  routes --> validateMw["middleware/validate"]
+  validateMw --> controllers["controllers/"]
+  controllers --> services["services/"]
+  services --> prisma["config/prisma"]
+  schemas["schemas/request + response"] --> validateMw
+  appTs --> errorHandler["middleware/errorHandler"]
+```
+
+## Layers
+
+| Layer | Responsibility |
+|-------|----------------|
+| `src/routes/` | HTTP mapping, middleware chain |
+| `src/controllers/` | Delegate to services; `try/catch` → `next(error)` |
+| `src/services/` | Business logic and DB access; no HTTP concerns |
+| `src/schemas/request/` | Zod input contracts |
+| `src/schemas/response/` | Zod output contracts for stable API shapes |
+| `src/middleware/` | Validation, error handling, cross-cutting concerns |
+| `src/config/` | Env and Prisma singleton |
+| `src/utils/` | Pure helpers |
+
+**Conventions:** ESM imports with `.js` extension; async controllers returning `Promise<void>`; named service exports; new endpoints get a request schema; add response schemas when the API shape is public/stable.
+
+## File Inventory
+
+| Layer | Files |
+|-------|-------|
+| Entry | `src/server.ts`, `src/app.ts` |
+| Routes | `src/routes/url.routes.ts` |
+| Controllers | `src/controllers/url.controller.ts` |
+| Services | `src/services/url.service.ts` |
+| Request schemas | `src/schemas/request/shorten-url.schema.ts`, `src/schemas/request/resolve-url.schema.ts` |
+| Response schemas | `src/schemas/response/shorten-url.schema.ts`, `src/schemas/response/resolve-url.schema.ts` |
+| Middleware | `src/middleware/validate.ts`, `src/middleware/errorHandler.ts` |
+| Config | `src/config/env.ts`, `src/config/prisma.ts` |
+| Utils | `src/utils/generateCode.ts`, `src/utils/errors.ts` |
+| Generated (do not edit) | `src/generated/prisma/**` |
+
+When you create a new file or discover a file not listed above, add it to the correct layer in this rule before finishing the task.

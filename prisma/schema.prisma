@@ -1,0 +1,18 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model Url {
+  id          BigInt   @id @default(autoincrement())
+  shortCode   String   @unique @map("short_code") @db.VarChar(10)
+  originalUrl String   @map("original_url") @db.Text
+  clickCount  Int      @default(0) @map("click_count")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@map("urls")
+}
