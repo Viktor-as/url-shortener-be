@@ -53,5 +53,6 @@ flowchart LR
 | Config | `src/config/env.ts`, `src/config/prisma.ts` |
 | Utils | `src/utils/generateCode.ts`, `src/utils/errors.ts` |
 | Generated (do not edit) | `src/generated/prisma/**` |
+| Tests | `tests/setup.ts`, `tests/helpers/prisma-mock.ts`, `tests/url.endpoints.test.ts`, `vitest.config.ts` |
 
 When you create a new file or discover a file not listed above, add it to the correct layer in this rule before finishing the task.
